@@ -1,0 +1,1504 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>GLOWING ASCII ART FLUID PORTRAIT</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            margin: 0;
+            padding: 0;
+        }
+        html, body {
+            width: 100%;
+            height: 100%;
+            background-color: #050508;
+            color: #ffffff;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+            overflow: hidden;
+        }
+        #artCanvas {
+            position: fixed;
+            inset: 0;
+            display: block;
+            width: 100%;
+            height: 100%;
+            cursor: crosshair;
+            z-index: 0;
+            touch-action: none;
+        }
+
+        .header {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 20;
+            padding: 16px 16px 8px;
+            text-align: center;
+            pointer-events: none;
+        }
+        .title-white {
+            font-size: clamp(1rem, 3.8vw, 1.85rem);
+            font-weight: 900;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            color: #ffffff;
+            text-shadow:
+                0 0 10px rgba(255, 255, 255, 0.9),
+                0 0 24px rgba(165, 243, 252, 0.6),
+                0 0 42px rgba(255, 255, 255, 0.4);
+        }
+
+        .select-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 30;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0 24px;
+            transition: opacity 0.45s ease;
+        }
+        .select-card {
+            background: rgba(14, 16, 26, 0.82);
+            border: 1.5px solid rgba(255, 255, 255, 0.22);
+            border-radius: 24px;
+            padding: 36px 32px;
+            width: 100%;
+            max-width: 360px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            color: #ffffff;
+            cursor: pointer;
+            box-shadow:
+                0 0 28px rgba(125, 249, 255, 0.16),
+                0 0 54px rgba(255, 42, 85, 0.18),
+                inset 0 0 22px rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            transition: all 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .select-card:hover, .select-card.drag-over {
+            border-color: rgba(255, 42, 85, 0.75);
+            box-shadow:
+                0 0 34px rgba(125, 249, 255, 0.32),
+                0 0 65px rgba(255, 42, 85, 0.38),
+                inset 0 0 28px rgba(255, 42, 85, 0.12);
+            transform: translateY(-2px) scale(1.02);
+        }
+        .icon-box {
+            width: 64px;
+            height: 64px;
+            border-radius: 16px;
+            background: linear-gradient(135deg, rgba(255, 42, 85, 0.25), rgba(34, 211, 238, 0.2));
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 18px;
+            box-shadow: 0 0 24px rgba(255, 42, 85, 0.35);
+        }
+        .select-title {
+            font-size: 1.35rem;
+            font-weight: 800;
+            letter-spacing: 0.03em;
+            text-shadow: 0 0 12px rgba(255, 255, 255, 0.5);
+        }
+        .select-sub {
+            margin-top: 8px;
+            font-size: 0.85rem;
+            color: rgba(203, 213, 225, 0.85);
+        }
+
+        .bottom-controls {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            z-index: 20;
+            padding: 8px 12px 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.45s ease;
+        }
+        .hint-text {
+            font-size: 0.78rem;
+            color: rgba(203, 213, 225, 0.82);
+            letter-spacing: 0.02em;
+            text-align: center;
+            opacity: 0;
+            transition: opacity 0.45s ease;
+        }
+        .action-row {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .glass-btn, .glass-btn-primary, .glass-btn-whatsapp {
+            border-radius: 9999px;
+            padding: 7px 14px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: #ffffff;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            cursor: pointer;
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            transition: all 0.2s ease;
+        }
+        .glass-btn {
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.22);
+        }
+        .glass-btn:hover {
+            background: rgba(255, 255, 255, 0.16);
+            border-color: rgba(255, 255, 255, 0.4);
+        }
+        .glass-btn-primary {
+            background: linear-gradient(135deg, rgba(255, 42, 85, 0.88), rgba(14, 165, 233, 0.78));
+            border: 1px solid rgba(255, 255, 255, 0.35);
+            font-weight: 700;
+            box-shadow: 0 0 20px rgba(255, 42, 85, 0.35);
+        }
+        .glass-btn-whatsapp {
+            background: linear-gradient(135deg, #25D366, #128C7E);
+            border: 1px solid rgba(255, 255, 255, 0.35);
+            font-weight: 700;
+            box-shadow: 0 0 20px rgba(37, 211, 102, 0.32);
+        }
+        .glass-btn:active, .glass-btn-primary:active, .glass-btn-whatsapp:active {
+            transform: scale(0.96);
+        }
+
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 40;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            background: rgba(0, 0, 0, 0.72);
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
+            padding: 20px;
+        }
+        .modal-backdrop.open {
+            display: flex;
+        }
+        .modal-card {
+            position: relative;
+            background: rgba(14, 16, 26, 0.92);
+            border: 1.5px solid rgba(255, 255, 255, 0.22);
+            border-radius: 24px;
+            padding: 24px;
+            width: 100%;
+            max-width: 360px;
+            text-align: center;
+            box-shadow: 0 0 40px rgba(0, 0, 0, 0.65);
+        }
+        .modal-close {
+            position: absolute;
+            top: 14px;
+            right: 14px;
+            width: 32px;
+            height: 32px;
+            padding: 0;
+            border-radius: 9999px;
+        }
+        .modal-title {
+            font-size: 1.15rem;
+            font-weight: 800;
+        }
+        .modal-desc {
+            margin-top: 6px;
+            font-size: 0.8rem;
+            color: rgba(203, 213, 225, 0.85);
+            line-height: 1.4;
+        }
+        .modal-actions {
+            margin-top: 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .modal-btn {
+            width: 100%;
+            border-radius: 14px;
+            padding: 12px 16px;
+            font-size: 0.86rem;
+        }
+        .modal-note {
+            margin-top: 12px;
+            font-size: 0.72rem;
+            color: rgba(148, 163, 184, 0.95);
+            line-height: 1.35;
+        }
+
+        .toast {
+            position: fixed;
+            top: 64px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 50;
+            padding: 8px 16px;
+            border-radius: 9999px;
+            background: rgba(15, 23, 42, 0.94);
+            border: 1px solid rgba(255, 255, 255, 0.22);
+            font-size: 0.8rem;
+            font-weight: 500;
+            color: #ffffff;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.28s ease;
+            white-space: nowrap;
+            max-width: 90vw;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="artCanvas"></canvas>
+
+    <header class="header">
+        <h1 class="title-white">GLOWING ASCII ART FLUID PORTRAIT</h1>
+    </header>
+
+    <main id="selectOverlay" class="select-overlay">
+        <button id="dropZone" type="button" class="select-card">
+            <div class="icon-box">
+                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect width="18" height="18" x="3" y="3" rx="3" ry="3"/>
+                    <circle cx="9" cy="9" r="2"/>
+                    <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>
+                </svg>
+            </div>
+            <span class="select-title">Select Photo</span>
+            <span class="select-sub">Tap to choose or drop an image here</span>
+        </button>
+    </main>
+
+    <footer id="bottomControls" class="bottom-controls">
+        <p id="hintText" class="hint-text">
+            Touch or move cursor across the portrait to ripple the glowing fluid
+        </p>
+        <div id="actionButtons" class="action-row" style="pointer-events:none;">
+            <button id="replayBtn" type="button" class="glass-btn">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#ff1e42" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+                    <path d="M3 3v5h5"/>
+                </svg>
+                Replay Intro
+            </button>
+            <button id="changePhotoBtn" type="button" class="glass-btn">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#67e8f9" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect width="18" height="18" x="3" y="3" rx="2" ry="2"/>
+                    <circle cx="9" cy="9" r="2"/>
+                    <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>
+                </svg>
+                Change Photo
+            </button>
+            <button id="shareBtn" type="button" class="glass-btn-primary">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/>
+                    <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>
+                </svg>
+                Export / Share
+            </button>
+        </div>
+    </footer>
+
+    <div id="exportModal" class="modal-backdrop">
+        <div class="modal-card">
+            <button id="closeModalBtn" type="button" aria-label="Close" class="glass-btn modal-close">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M18 6 6 18"/><path d="m6 6 12 12"/>
+                </svg>
+            </button>
+            <h2 class="modal-title">Export &amp; Share</h2>
+            <p class="modal-desc">
+                Share the glowing ASCII portrait directly to WhatsApp, Instagram, Telegram, X, or any app—receivers only see the visual output.
+            </p>
+            <div class="modal-actions">
+                <button id="exportWhatsappBtn" type="button" class="glass-btn-whatsapp modal-btn" style="display:none;">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
+                    </svg>
+                    Share Interactive Link on WhatsApp
+                </button>
+                <button id="exportVideoBtn" type="button" class="glass-btn-primary modal-btn">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/>
+                    </svg>
+                    Share Animated Reveal Video
+                </button>
+                <button id="exportPngBtn" type="button" class="glass-btn modal-btn">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#67e8f9" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                        <polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+                    </svg>
+                    Share / Save Sharp Portrait (.png)
+                </button>
+            </div>
+            <p id="shareSupportHint" class="modal-note">
+                Video &amp; PNG share the clean visual output directly on WhatsApp and social media with no code exposed.
+            </p>
+        </div>
+    </div>
+
+    <div id="toast" class="toast"></div>
+
+    <input id="photoInput" type="file" accept="image/*" style="position:fixed;left:-9999px;top:-9999px;width:1px;height:1px;opacity:0;" />
+
+    <script id="embedded-photo-data" type="application/json">null</script>
+
+    <script>
+        function initApp() {
+            const canvas = document.getElementById('artCanvas');
+            const ctx = canvas.getContext('2d', { alpha: false });
+            const replayBtn = document.getElementById('replayBtn');
+            const changePhotoBtn = document.getElementById('changePhotoBtn');
+            const hintText = document.getElementById('hintText');
+            const photoInput = document.getElementById('photoInput');
+            const selectOverlay = document.getElementById('selectOverlay');
+            const dropZone = document.getElementById('dropZone');
+            const bottomControls = document.getElementById('bottomControls');
+            const actionButtons = document.getElementById('actionButtons');
+            const shareBtn = document.getElementById('shareBtn');
+            const exportModal = document.getElementById('exportModal');
+            const closeModalBtn = document.getElementById('closeModalBtn');
+            const exportWhatsappBtn = document.getElementById('exportWhatsappBtn');
+            const exportPngBtn = document.getElementById('exportPngBtn');
+            const exportVideoBtn = document.getElementById('exportVideoBtn');
+            const toastEl = document.getElementById('toast');
+
+            const offCanvas = document.createElement('canvas');
+            const offCtx = offCanvas.getContext('2d');
+            const recCanvas = document.createElement('canvas');
+            const recCtx = recCanvas.getContext('2d');
+
+            const ASCII_CHARS = " .'`^\",:;!~+-?][}{1)(|/tfjrxnuvczXYUJCLQ0OZmwqpdbkhao*#MW&8%B@$";
+            const CHAR_LEN = ASCII_CHARS.length;
+
+            let width = Math.max(window.innerWidth || 0, 320);
+            let height = Math.max(window.innerHeight || 0, 480);
+            let dpr = 1;
+
+            let cellCount = 0;
+            let gridCols = 0;
+            let gridRows = 0;
+            let baseX = new Float32Array(0);
+            let baseY = new Float32Array(0);
+            let posX = new Float32Array(0);
+            let posY = new Float32Array(0);
+            let velX = new Float32Array(0);
+            let velY = new Float32Array(0);
+            let energyArr = new Float32Array(0);
+            let awakeArr = new Uint8Array(0);
+            let awakeList = new Int32Array(0);
+            let awakeCount = 0;
+
+            let cellChars = [];
+            let cellBaseRGB = [];
+            let cellRawRGB = new Uint8Array(0);
+            let cellBaseAlpha = new Float32Array(0);
+
+            let colStep = 5;
+            let rowStep = 6.5;
+            let portraitBounds = { x: 0, y: 0, w: 0, h: 0 };
+            let activeImageSource = null;
+            let cachedBaseLayerDirty = true;
+
+            let phase = 'IDLE_SELECT';
+            let phaseStartTime = performance.now();
+            let introParticles = [];
+            let explosionParticles = [];
+            let portraitRevealAlpha = 0;
+            let toastTimer = null;
+            let isRecordingIntro = false;
+            let activeRecTrack = null;
+            let gifFrames = [];
+            let lastGifCaptureTime = 0;
+            let isCapturingGif = false;
+
+            const pointer = {
+                x: -9999,
+                y: -9999,
+                vx: 0,
+                vy: 0,
+                speed: 0,
+                active: false
+            };
+
+            const SPRING_STIFFNESS = 0.095;
+            const DAMPING = 0.80;
+            const REST_THRESHOLD = 0.005;
+
+            function showToast(msg) {
+                toastEl.textContent = msg;
+                toastEl.style.opacity = '1';
+                clearTimeout(toastTimer);
+                toastTimer = setTimeout(() => {
+                    toastEl.style.opacity = '0';
+                }, 3200);
+            }
+
+            function sharpenImageData(srcData, w, h, amount) {
+                const out = new Uint8ClampedArray(srcData.length);
+                for (let y = 0; y < h; y++) {
+                    const yUp = y > 0 ? y - 1 : y;
+                    const yDn = y < h - 1 ? y + 1 : y;
+                    for (let x = 0; x < w; x++) {
+                        const xLt = x > 0 ? x - 1 : x;
+                        const xRt = x < w - 1 ? x + 1 : x;
+                        const idx = (y * w + x) * 4;
+                        const iUp = (yUp * w + x) * 4;
+                        const iDn = (yDn * w + x) * 4;
+                        const iLt = (y * w + xLt) * 4;
+                        const iRt = (y * w + xRt) * 4;
+
+                        for (let c = 0; c < 3; c++) {
+                            const center = srcData[idx + c];
+                            const avgNeighbor = (srcData[iUp + c] + srcData[iDn + c] + srcData[iLt + c] + srcData[iRt + c]) * 0.25;
+                            const val = center + (center - avgNeighbor) * amount;
+                            out[idx + c] = val < 0 ? 0 : val > 255 ? 255 : val;
+                        }
+                        out[idx + 3] = srcData[idx + 3];
+                    }
+                }
+                return out;
+            }
+
+            function buildAsciiGrid() {
+                if (!activeImageSource) return;
+
+                width = Math.max(window.innerWidth || 0, 320);
+                height = Math.max(window.innerHeight || 0, 480);
+
+                const topPad = width < 640 ? 60 : 80;
+                const bottomPad = width < 640 ? 78 : 92;
+                const availH = Math.max(220, height - topPad - bottomPad);
+                const availW = width * 0.95;
+
+                const src = activeImageSource;
+                const srcW = src.naturalWidth || src.width || 480;
+                const srcH = src.naturalHeight || src.height || 640;
+                const aspect = srcW / srcH;
+
+                let pH = availH;
+                let pW = pH * aspect;
+                if (pW > availW) {
+                    pW = availW;
+                    pH = pW / aspect;
+                }
+
+                const offsetX = (width - pW) * 0.5;
+                const offsetY = topPad + (availH - pH) * 0.5;
+                portraitBounds = { x: offsetX, y: offsetY, w: pW, h: pH };
+
+                const targetCols = width < 640 ? 116 : 172;
+                colStep = Math.max(3.0, Math.min(5.2, pW / targetCols));
+                rowStep = colStep * 1.28;
+
+                gridCols = Math.max(32, Math.floor(pW / colStep));
+                gridRows = Math.max(28, Math.floor(pH / rowStep));
+                cellCount = gridCols * gridRows;
+
+                const sampleCanvas = document.createElement('canvas');
+                sampleCanvas.width = gridCols;
+                sampleCanvas.height = gridRows;
+                const sctx = sampleCanvas.getContext('2d', { willReadFrequently: true });
+
+                sctx.imageSmoothingEnabled = true;
+                sctx.imageSmoothingQuality = 'high';
+                sctx.drawImage(src, 0, 0, gridCols, gridRows);
+                const rawPixels = sctx.getImageData(0, 0, gridCols, gridRows).data;
+                const imgData = sharpenImageData(rawPixels, gridCols, gridRows, 1.65);
+
+                const lumas = new Float32Array(cellCount);
+                const hist = new Uint32Array(256);
+                for (let i = 0; i < cellCount; i++) {
+                    const idx = i * 4;
+                    const l = (0.299 * imgData[idx] + 0.587 * imgData[idx + 1] + 0.114 * imgData[idx + 2]) / 255;
+                    lumas[i] = l;
+                    hist[Math.min(255, Math.max(0, (l * 255) | 0))]++;
+                }
+
+                let lowCut = 0, highCut = 1, acc = 0;
+                const lowTarget = cellCount * 0.02;
+                const highTarget = cellCount * 0.98;
+                for (let b = 0; b < 256; b++) {
+                    acc += hist[b];
+                    if (acc >= lowTarget && lowCut === 0) lowCut = b / 255;
+                    if (acc >= highTarget) { highCut = b / 255; break; }
+                }
+                const lumaSpan = Math.max(0.20, highCut - lowCut);
+
+                baseX = new Float32Array(cellCount);
+                baseY = new Float32Array(cellCount);
+                posX = new Float32Array(cellCount);
+                posY = new Float32Array(cellCount);
+                velX = new Float32Array(cellCount);
+                velY = new Float32Array(cellCount);
+                energyArr = new Float32Array(cellCount);
+                awakeArr = new Uint8Array(cellCount);
+                awakeList = new Int32Array(cellCount);
+                awakeCount = 0;
+
+                cellChars = new Array(cellCount);
+                cellBaseRGB = new Array(cellCount);
+                cellRawRGB = new Uint8Array(cellCount * 3);
+                cellBaseAlpha = new Float32Array(cellCount);
+
+                let i = 0;
+                for (let r = 0; r < gridRows; r++) {
+                    const yPos = offsetY + (r + 0.5) * rowStep;
+                    for (let c = 0; c < gridCols; c++) {
+                        const idx = i * 4;
+                        const red = imgData[idx];
+                        const green = imgData[idx + 1];
+                        const blue = imgData[idx + 2];
+
+                        const normLuma = Math.max(0, Math.min(1, (lumas[i] - lowCut) / lumaSpan));
+                        const liftedLuma = Math.pow(normLuma, 0.86);
+
+                        const charIdx = Math.min(
+                            CHAR_LEN - 1,
+                            Math.max(1, Math.floor(liftedLuma * (CHAR_LEN - 1)))
+                        );
+                        cellChars[i] = ASCII_CHARS[charIdx];
+
+                        // Preserve deep blacks and natural skin tones for realistic depth
+                        const nr = Math.min(255, Math.round(Math.pow(red / 255, 0.90) * 255));
+                        const ng = Math.min(255, Math.round(Math.pow(green / 255, 0.90) * 255));
+                        const nb = Math.min(255, Math.round(Math.pow(blue / 255, 0.88) * 255));
+
+                        const rgbIdx = i * 3;
+                        cellRawRGB[rgbIdx] = nr;
+                        cellRawRGB[rgbIdx + 1] = ng;
+                        cellRawRGB[rgbIdx + 2] = nb;
+                        cellBaseRGB[i] = `${nr},${ng},${nb}`;
+                        cellBaseAlpha[i] = 0.28 + liftedLuma * 0.72;
+
+                        const xPos = offsetX + (c + 0.5) * colStep;
+                        baseX[i] = xPos;
+                        baseY[i] = yPos;
+                        posX[i] = xPos;
+                        posY[i] = yPos;
+
+                        i++;
+                    }
+                }
+
+                cachedBaseLayerDirty = true;
+            }
+
+            function activateImage(img) {
+                if (!img || img.naturalWidth <= 0) {
+                    showToast('Image failed to load.');
+                    return;
+                }
+                try {
+                    activeImageSource = img;
+
+                    selectOverlay.style.opacity = '0';
+                    selectOverlay.style.pointerEvents = 'none';
+                    bottomControls.style.opacity = '1';
+                    actionButtons.style.pointerEvents = 'auto';
+
+                    buildAsciiGrid();
+                    startIntroAnimation();
+                } catch (err) {
+                    selectOverlay.style.opacity = '1';
+                    selectOverlay.style.pointerEvents = 'auto';
+                    showToast('Error: ' + (err && err.message ? err.message : 'Unable to process image'));
+                }
+            }
+
+            function handleSelectedImageFile(file) {
+                if (!file) return;
+                if (file.type && !file.type.startsWith('image/')) {
+                    showToast('Please select a valid image file.');
+                    return;
+                }
+
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    const img = new Image();
+                    img.onload = () => activateImage(img);
+                    img.onerror = () => showToast('Could not decode selected image.');
+                    img.src = ev.target.result;
+                };
+                reader.onerror = () => showToast('Failed to read image file.');
+                reader.readAsDataURL(file);
+            }
+
+            function resizeCanvas() {
+                width = Math.max(window.innerWidth || 0, 320);
+                height = Math.max(window.innerHeight || 0, 480);
+                dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+                const cw = Math.floor(width * dpr);
+                const ch = Math.floor(height * dpr);
+
+                canvas.width = cw;
+                canvas.height = ch;
+                canvas.style.width = width + 'px';
+                canvas.style.height = height + 'px';
+                ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+                offCanvas.width = cw;
+                offCanvas.height = ch;
+                offCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+                if (activeImageSource) {
+                    buildAsciiGrid();
+                }
+            }
+
+            function startIntroAnimation() {
+                phase = 'CONVERGE';
+                phaseStartTime = performance.now();
+                portraitRevealAlpha = 0;
+                explosionParticles = [];
+                introParticles = [];
+                hintText.style.opacity = '0';
+
+                for (let i = 0; i < cellCount; i++) {
+                    posX[i] = baseX[i];
+                    posY[i] = baseY[i];
+                    velX[i] = 0;
+                    velY[i] = 0;
+                    energyArr[i] = 0;
+                    awakeArr[i] = 0;
+                }
+                awakeCount = 0;
+                cachedBaseLayerDirty = true;
+
+                const centerX = width * 0.5;
+                const centerY = height * 0.5;
+                const sphereRadius = Math.min(width, height) * 0.21;
+                const count = width < 640 ? 420 : 680;
+                const goldenAngle = Math.PI * (3 - Math.sqrt(5));
+
+                const palette = [
+                    '255,255,255',
+                    '125,249,255',
+                    '255,30,66',
+                    '255,205,145',
+                    '196,181,253'
+                ];
+
+                for (let i = 0; i < count; i++) {
+                    const y = 1 - (i / (count - 1)) * 2;
+                    const radiusAtY = Math.sqrt(Math.max(0, 1 - y * y));
+                    const theta = goldenAngle * i;
+                    const sx = Math.cos(theta) * radiusAtY;
+                    const sz = Math.sin(theta) * radiusAtY;
+                    const sy = y;
+
+                    const side = i % 4;
+                    let startX, startY;
+                    const margin = 30;
+                    if (side === 0) {
+                        startX = Math.random() * width;
+                        startY = -margin - Math.random() * 120;
+                    } else if (side === 1) {
+                        startX = width + margin + Math.random() * 120;
+                        startY = Math.random() * height;
+                    } else if (side === 2) {
+                        startX = Math.random() * width;
+                        startY = height + margin + Math.random() * 120;
+                    } else {
+                        startX = -margin - Math.random() * 120;
+                        startY = Math.random() * height;
+                    }
+
+                    introParticles.push({
+                        startX,
+                        startY,
+                        x: startX,
+                        y: startY,
+                        sx,
+                        sy,
+                        sz,
+                        sphereRadius,
+                        centerX,
+                        centerY,
+                        size: 1.6 + Math.random() * 2.0,
+                        delay: Math.random() * 0.25,
+                        rgb: palette[i % palette.length]
+                    });
+                }
+            }
+
+            function triggerSphereExplosion() {
+                phase = 'EXPLODE';
+                phaseStartTime = performance.now();
+                explosionParticles = [];
+
+                for (let i = 0; i < introParticles.length; i++) {
+                    const p = introParticles[i];
+                    const dx = p.x - p.centerX;
+                    const dy = p.y - p.centerY;
+                    const speed = 6 + Math.random() * 18;
+                    const angleJitter = (Math.random() - 0.5) * 0.45;
+                    const baseAngle = Math.atan2(dy, dx) + angleJitter;
+
+                    explosionParticles.push({
+                        x: p.x,
+                        y: p.y,
+                        vx: Math.cos(baseAngle) * speed,
+                        vy: Math.sin(baseAngle) * speed,
+                        size: p.size * (1.1 + Math.random() * 0.75),
+                        alpha: 1,
+                        decay: 0.018 + Math.random() * 0.018,
+                        rgb: p.rgb
+                    });
+                }
+            }
+
+            function injectFluidImpulse(clientX, clientY) {
+                if (phase !== 'INTERACTIVE' && phase !== 'EXPLODE') return;
+
+                const rect = canvas.getBoundingClientRect();
+                const px = clientX - rect.left;
+                const py = clientY - rect.top;
+
+                if (!pointer.active) {
+                    pointer.x = px;
+                    pointer.y = py;
+                    pointer.vx = 0;
+                    pointer.vy = 0;
+                    pointer.active = true;
+                }
+
+                const dx = px - pointer.x;
+                const dy = py - pointer.y;
+                pointer.vx = dx;
+                pointer.vy = dy;
+                pointer.speed = Math.hypot(dx, dy);
+                pointer.x = px;
+                pointer.y = py;
+
+                const radius = Math.min(width, height) * 0.16;
+                const radiusSq = radius * radius;
+                const clampedSpeed = Math.min(pointer.speed, 40);
+
+                const minCol = Math.max(0, Math.floor((px - radius - portraitBounds.x) / colStep) - 1);
+                const maxCol = Math.min(gridCols - 1, Math.ceil((px + radius - portraitBounds.x) / colStep) + 1);
+                const minRow = Math.max(0, Math.floor((py - radius - portraitBounds.y) / rowStep) - 1);
+                const maxRow = Math.min(gridRows - 1, Math.ceil((py + radius - portraitBounds.y) / rowStep) + 1);
+
+                if (minCol > maxCol || minRow > maxRow) return;
+
+                for (let r = minRow; r <= maxRow; r++) {
+                    const rowOffset = r * gridCols;
+                    for (let c = minCol; c <= maxCol; c++) {
+                        const i = rowOffset + c;
+                        const cdx = posX[i] - px;
+                        const cdy = posY[i] - py;
+                        const distSq = cdx * cdx + cdy * cdy;
+
+                        if (distSq < radiusSq) {
+                            const dist = Math.sqrt(distSq) || 0.001;
+                            const falloff = 1 - dist / radius;
+                            const falloffSq = falloff * falloff;
+
+                            const radialPush = (1.65 + clampedSpeed * 0.14) * falloffSq;
+                            const dragPush = 0.34 * falloffSq;
+                            const swirl = 0.18 * falloffSq * (clampedSpeed * 0.08 + 0.38);
+
+                            const invDist = 1 / dist;
+                            const nx = cdx * invDist;
+                            const ny = cdy * invDist;
+
+                            velX[i] += nx * radialPush + dx * dragPush - ny * swirl;
+                            velY[i] += ny * radialPush + dy * dragPush + nx * swirl;
+
+                            const nextEnergy = energyArr[i] + falloffSq * 0.95;
+                            energyArr[i] = nextEnergy > 1 ? 1 : nextEnergy;
+
+                            if (awakeArr[i] === 0) {
+                                awakeArr[i] = 1;
+                                awakeList[awakeCount++] = i;
+                            }
+                        }
+                    }
+                }
+            }
+
+            canvas.addEventListener('mousemove', (e) => injectFluidImpulse(e.clientX, e.clientY), { passive: true });
+            canvas.addEventListener('mousedown', (e) => {
+                pointer.active = false;
+                injectFluidImpulse(e.clientX, e.clientY);
+            }, { passive: true });
+            canvas.addEventListener('mouseleave', () => { pointer.active = false; }, { passive: true });
+
+            canvas.addEventListener('touchstart', (e) => {
+                if (e.touches.length > 0) {
+                    pointer.active = false;
+                    injectFluidImpulse(e.touches[0].clientX, e.touches[0].clientY);
+                }
+            }, { passive: true });
+            canvas.addEventListener('touchmove', (e) => {
+                if (e.touches.length > 0) {
+                    injectFluidImpulse(e.touches[0].clientX, e.touches[0].clientY);
+                }
+            }, { passive: true });
+            canvas.addEventListener('touchend', () => { pointer.active = false; }, { passive: true });
+
+            replayBtn.addEventListener('click', () => {
+                if (activeImageSource) startIntroAnimation();
+            });
+
+            dropZone.addEventListener('click', () => { photoInput.click(); });
+            changePhotoBtn.addEventListener('click', () => { photoInput.click(); });
+
+            photoInput.addEventListener('change', (e) => {
+                const file = e.target.files && e.target.files[0];
+                handleSelectedImageFile(file);
+                photoInput.value = '';
+            });
+
+            ['dragenter', 'dragover'].forEach((evtName) => {
+                dropZone.addEventListener(evtName, (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    dropZone.classList.add('drag-over');
+                });
+            });
+            ['dragleave', 'drop'].forEach((evtName) => {
+                dropZone.addEventListener(evtName, (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    dropZone.classList.remove('drag-over');
+                });
+            });
+            dropZone.addEventListener('drop', (e) => {
+                const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+                handleSelectedImageFile(file);
+            });
+
+            function closeExportModal() {
+                exportModal.classList.remove('open');
+            }
+
+            shareBtn.addEventListener('click', () => {
+                if (!activeImageSource) return;
+                const isHosted = location.protocol === 'https:' || location.protocol === 'http:';
+                exportWhatsappBtn.style.display = isHosted ? 'inline-flex' : 'none';
+                exportModal.classList.add('open');
+            });
+
+            closeModalBtn.addEventListener('click', closeExportModal);
+            exportModal.addEventListener('click', (e) => {
+                if (e.target === exportModal) closeExportModal();
+            });
+
+            async function shareOrDownloadFile(blob, filename, title, text) {
+                try {
+                    const file = new File([blob], filename, { type: blob.type });
+                    if (navigator.share) {
+                        if (!navigator.canShare || navigator.canShare({ files: [file] })) {
+                            await navigator.share({ files: [file], title, text });
+                            showToast('Shared successfully!');
+                            return true;
+                        }
+                    }
+                } catch (err) {
+                    if (err && err.name === 'AbortError') return false;
+                }
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = filename;
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                setTimeout(() => URL.revokeObjectURL(url), 4000);
+                showToast(`Saved ${filename}`);
+                return false;
+            }
+
+            function getCompressedPhotoDataUrl(img, maxDim, quality) {
+                const w = img.naturalWidth || img.width;
+                const h = img.naturalHeight || img.height;
+                const scale = Math.min(1, maxDim / Math.max(w, h));
+                const tmp = document.createElement('canvas');
+                tmp.width = Math.max(1, Math.round(w * scale));
+                tmp.height = Math.max(1, Math.round(h * scale));
+                const tctx = tmp.getContext('2d');
+                tctx.drawImage(img, 0, 0, tmp.width, tmp.height);
+                return tmp.toDataURL('image/jpeg', quality);
+            }
+
+            exportWhatsappBtn.addEventListener('click', () => {
+                if (!activeImageSource) return;
+                closeExportModal();
+                const tinyUrl = getCompressedPhotoDataUrl(activeImageSource, 200, 0.70);
+                const b64 = tinyUrl.split(',')[1] || '';
+                const baseUrl = location.href.split('#')[0];
+                const shareLink = `${baseUrl}#p=${encodeURIComponent(b64)}`;
+                const waUrl = `https://wa.me/?text=${encodeURIComponent('Tap to open my interactive Glowing ASCII Fluid Portrait:\n' + shareLink)}`;
+                window.location.href = waUrl;
+            });
+
+            exportPngBtn.addEventListener('click', async () => {
+                if (!activeImageSource) return;
+                closeExportModal();
+                canvas.toBlob(async (blob) => {
+                    if (!blob) return;
+                    await shareOrDownloadFile(
+                        blob,
+                        'glowing-ascii-portrait.png',
+                        'Glowing ASCII Portrait',
+                        'Check out my Glowing ASCII Fluid Portrait!'
+                    );
+                }, 'image/png');
+            });
+
+            // Compact pure-JS GIF89a encoder (used when browser lacks native MP4 MediaRecorder)
+            function encodeGif89a(frames, w, h, delayCs) {
+                const out = [];
+                const writeStr = (s) => { for (let i = 0; i < s.length; i++) out.push(s.charCodeAt(i)); };
+                const write16 = (v) => { out.push(v & 0xff, (v >> 8) & 0xff); };
+
+                writeStr('GIF89a');
+                write16(w);
+                write16(h);
+                out.push(0xf7, 0x00, 0x00);
+
+                // 256-color palette: 6x6x6 RGB cube (0..215) + 40 grayscale levels (216..255)
+                for (let r = 0; r < 6; r++) {
+                    for (let g = 0; g < 6; g++) {
+                        for (let b = 0; b < 6; b++) {
+                            out.push(r * 51, g * 51, b * 51);
+                        }
+                    }
+                }
+                for (let i = 0; i < 40; i++) {
+                    const v = Math.round((i * 255) / 39);
+                    out.push(v, v, v);
+                }
+
+                // Netscape 2.0 infinite loop extension
+                out.push(0x21, 0xff, 0x0b);
+                writeStr('NETSCAPE2.0');
+                out.push(0x03, 0x01, 0x00, 0x00, 0x00);
+
+                for (let f = 0; f < frames.length; f++) {
+                    const rgba = frames[f];
+                    const n = w * h;
+                    const idxBuf = new Uint8Array(n);
+                    for (let p = 0; p < n; p++) {
+                        const o = p * 4;
+                        const r = rgba[o], g = rgba[o + 1], b = rgba[o + 2];
+                        const maxC = r > g ? (r > b ? r : b) : (g > b ? g : b);
+                        const minC = r < g ? (r < b ? r : b) : (g < b ? g : b);
+                        if (maxC - minC < 14) {
+                            idxBuf[p] = 216 + Math.round(((r + g + b) * 39) / 765);
+                        } else {
+                            idxBuf[p] = Math.round(r / 51) * 36 + Math.round(g / 51) * 6 + Math.round(b / 51);
+                        }
+                    }
+
+                    // Graphic Control Extension
+                    out.push(0x21, 0xf9, 0x04, 0x04);
+                    write16(delayCs);
+                    out.push(0x00, 0x00);
+
+                    // Image Descriptor
+                    out.push(0x2c, 0x00, 0x00, 0x00, 0x00);
+                    write16(w);
+                    write16(h);
+                    out.push(0x00, 0x08);
+
+                    // LZW compression
+                    const subBlock = [];
+                    let bitBuf = 0, bitCount = 0;
+                    const emitBits = (code, size) => {
+                        bitBuf |= code << bitCount;
+                        bitCount += size;
+                        while (bitCount >= 8) {
+                            subBlock.push(bitBuf & 0xff);
+                            bitBuf >>= 8;
+                            bitCount -= 8;
+                            if (subBlock.length === 255) {
+                                out.push(255);
+                                for (let k = 0; k < 255; k++) out.push(subBlock[k]);
+                                subBlock.length = 0;
+                            }
+                        }
+                    };
+
+                    const CLEAR = 256, EOI = 257;
+                    let codeSize = 9, nextCode = 258;
+                    let dict = new Int32Array(4096 * 256);
+                    dict.fill(-1);
+                    emitBits(CLEAR, codeSize);
+
+                    let prefix = idxBuf[0];
+                    for (let p = 1; p < n; p++) {
+                        const c = idxBuf[p];
+                        const dictIdx = (prefix << 8) | c;
+                        const match = dict[dictIdx];
+                        if (match !== -1) {
+                            prefix = match;
+                        } else {
+                            emitBits(prefix, codeSize);
+                            if (nextCode < 4096) {
+                                dict[dictIdx] = nextCode++;
+                                if (nextCode > (1 << codeSize) && codeSize < 12) codeSize++;
+                            } else {
+                                emitBits(CLEAR, codeSize);
+                                dict.fill(-1);
+                                codeSize = 9;
+                                nextCode = 258;
+                            }
+                            prefix = c;
+                        }
+                    }
+                    emitBits(prefix, codeSize);
+                    emitBits(EOI, codeSize);
+                    if (bitCount > 0) subBlock.push(bitBuf & 0xff);
+                    if (subBlock.length > 0) {
+                        out.push(subBlock.length);
+                        for (let k = 0; k < subBlock.length; k++) out.push(subBlock[k]);
+                    }
+                    out.push(0x00);
+                }
+
+                out.push(0x3b);
+                return new Blob([new Uint8Array(out)], { type: 'image/gif' });
+            }
+
+            exportVideoBtn.addEventListener('click', () => {
+                if (!activeImageSource || isRecordingIntro || isCapturingGif) return;
+                closeExportModal();
+
+                const mp4Candidates = [
+                    'video/mp4;codecs=avc1.42E01E',
+                    'video/mp4'
+                ];
+                let mp4Mime = '';
+                if (typeof MediaRecorder !== 'undefined' && typeof recCanvas.captureStream === 'function') {
+                    for (let m = 0; m < mp4Candidates.length; m++) {
+                        if (MediaRecorder.isTypeSupported(mp4Candidates[m])) {
+                            mp4Mime = mp4Candidates[m];
+                            break;
+                        }
+                    }
+                }
+
+                if (mp4Mime) {
+                    const scale = Math.min(1, 720 / Math.max(width, height));
+                    recCanvas.width = Math.max(2, (Math.round(width * scale) >> 1) << 1);
+                    recCanvas.height = Math.max(2, (Math.round(height * scale) >> 1) << 1);
+
+                    try {
+                        const stream = recCanvas.captureStream(0);
+                        activeRecTrack = stream.getVideoTracks()[0] || null;
+                        const recorder = new MediaRecorder(stream, {
+                            mimeType: mp4Mime,
+                            videoBitsPerSecond: 2500000
+                        });
+                        const chunks = [];
+
+                        recorder.ondataavailable = (ev) => {
+                            if (ev.data && ev.data.size > 0) chunks.push(ev.data);
+                        };
+
+                        recorder.onstop = async () => {
+                            isRecordingIntro = false;
+                            activeRecTrack = null;
+                            stream.getTracks().forEach((t) => t.stop());
+                            const blob = new Blob(chunks, { type: 'video/mp4' });
+                            await shareOrDownloadFile(
+                                blob,
+                                'glowing-ascii-portrait.mp4',
+                                'Glowing ASCII Fluid Portrait',
+                                'Watch my Glowing ASCII Fluid Portrait reveal!'
+                            );
+                        };
+
+                        isRecordingIntro = true;
+                        showToast('Recording 3D intro (~4.5s)...');
+                        recorder.start(100);
+                        startIntroAnimation();
+
+                        const checkDone = setInterval(() => {
+                            if (phase === 'INTERACTIVE') {
+                                clearInterval(checkDone);
+                                setTimeout(() => {
+                                    if (recorder.state === 'recording') recorder.stop();
+                                }, 1000);
+                            }
+                        }, 150);
+
+                        setTimeout(() => {
+                            clearInterval(checkDone);
+                            if (recorder.state === 'recording') recorder.stop();
+                        }, 5500);
+                        return;
+                    } catch (_) {
+                        isRecordingIntro = false;
+                        activeRecTrack = null;
+                    }
+                }
+
+                // Fallback when native MP4 isn't supported: Animated GIF (plays reliably in WhatsApp!)
+                const gifScale = Math.min(1, 320 / Math.max(width, height));
+                recCanvas.width = Math.max(2, Math.round(width * gifScale));
+                recCanvas.height = Math.max(2, Math.round(height * gifScale));
+                gifFrames = [];
+                lastGifCaptureTime = 0;
+                isCapturingGif = true;
+                showToast('Creating animated reveal (~4s)...');
+                startIntroAnimation();
+
+                const finishGif = async () => {
+                    isCapturingGif = false;
+                    showToast('Encoding reveal...');
+                    setTimeout(async () => {
+                        const blob = encodeGif89a(gifFrames, recCanvas.width, recCanvas.height, 8);
+                        gifFrames = [];
+                        await shareOrDownloadFile(
+                            blob,
+                            'glowing-ascii-portrait.gif',
+                            'Glowing ASCII Fluid Portrait',
+                            'Watch my Glowing ASCII Fluid Portrait reveal!'
+                        );
+                    }, 30);
+                };
+
+                const checkGifDone = setInterval(() => {
+                    if (phase === 'INTERACTIVE') {
+                        clearInterval(checkGifDone);
+                        setTimeout(() => {
+                            if (isCapturingGif) finishGif();
+                        }, 800);
+                    }
+                }, 150);
+
+                setTimeout(() => {
+                    clearInterval(checkGifDone);
+                    if (isCapturingGif) finishGif();
+                }, 5200);
+            });
+
+            function easeOutCubic(t) {
+                return 1 - Math.pow(1 - t, 3);
+            }
+
+            function updateAndRenderAscii(alphaMultiplier) {
+                if (alphaMultiplier <= 0.005 || cellCount === 0) return;
+
+                let writeIdx = 0;
+                for (let k = 0; k < awakeCount; k++) {
+                    const i = awakeList[k];
+                    const dxHome = baseX[i] - posX[i];
+                    const dyHome = baseY[i] - posY[i];
+
+                    const vx = (velX[i] + dxHome * SPRING_STIFFNESS) * DAMPING;
+                    const vy = (velY[i] + dyHome * SPRING_STIFFNESS) * DAMPING;
+                    const nx = posX[i] + vx;
+                    const ny = posY[i] + vy;
+                    const e = energyArr[i] * 0.92;
+
+                    if (
+                        Math.abs(dxHome) < REST_THRESHOLD &&
+                        Math.abs(dyHome) < REST_THRESHOLD &&
+                        Math.abs(vx) < REST_THRESHOLD &&
+                        Math.abs(vy) < REST_THRESHOLD &&
+                        e < 0.01
+                    ) {
+                        posX[i] = baseX[i];
+                        posY[i] = baseY[i];
+                        velX[i] = 0;
+                        velY[i] = 0;
+                        energyArr[i] = 0;
+                        awakeArr[i] = 0;
+                        cachedBaseLayerDirty = true;
+                    } else {
+                        velX[i] = vx;
+                        velY[i] = vy;
+                        posX[i] = nx;
+                        posY[i] = ny;
+                        energyArr[i] = e;
+                        awakeList[writeIdx++] = i;
+                    }
+                }
+                awakeCount = writeIdx;
+
+                if (awakeCount > 0 || cachedBaseLayerDirty) {
+                    offCtx.clearRect(0, 0, width, height);
+                    offCtx.textAlign = 'center';
+                    offCtx.textBaseline = 'middle';
+                    const fontSize = Math.max(6, Math.round(colStep * 1.48));
+                    offCtx.font = `700 ${fontSize}px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace`;
+
+                    for (let i = 0; i < cellCount; i++) {
+                        const e = energyArr[i];
+                        if (e > 0.01) {
+                            const rgbIdx = i * 3;
+                            const r = Math.min(255, (cellRawRGB[rgbIdx] + e * 120) | 0);
+                            const g = Math.min(255, (cellRawRGB[rgbIdx + 1] + e * 140) | 0);
+                            const b = Math.min(255, (cellRawRGB[rgbIdx + 2] + e * 155) | 0);
+                            const a = Math.min(1, cellBaseAlpha[i] + e * 0.38);
+                            offCtx.fillStyle = `rgba(${r},${g},${b},${a.toFixed(2)})`;
+                        } else {
+                            offCtx.fillStyle = `rgba(${cellBaseRGB[i]},${cellBaseAlpha[i].toFixed(2)})`;
+                        }
+                        offCtx.fillText(cellChars[i], posX[i], posY[i]);
+                    }
+                    cachedBaseLayerDirty = awakeCount > 0;
+                }
+
+                ctx.save();
+
+                // Layer 1: Crisp HD photo base so portrait looks like a real HD photo
+                ctx.imageSmoothingEnabled = true;
+                ctx.imageSmoothingQuality = 'high';
+                ctx.globalAlpha = alphaMultiplier * 0.85;
+                ctx.drawImage(
+                    activeImageSource,
+                    portraitBounds.x,
+                    portraitBounds.y,
+                    portraitBounds.w,
+                    portraitBounds.h
+                );
+
+                // Layer 2: Subtle glowing ASCII highlight + crisp ASCII fluid overlay
+                ctx.save();
+                ctx.globalCompositeOperation = 'lighter';
+                ctx.globalAlpha = alphaMultiplier * 0.22;
+                ctx.drawImage(offCanvas, 0, 0, width, height);
+                ctx.restore();
+
+                ctx.globalAlpha = alphaMultiplier * 0.58;
+                ctx.drawImage(offCanvas, 0, 0, width, height);
+                ctx.restore();
+            }
+
+            function animate(now) {
+                requestAnimationFrame(animate);
+                ctx.fillStyle = '#050508';
+                ctx.fillRect(0, 0, width, height);
+
+                if (phase === 'IDLE_SELECT' || !activeImageSource) {
+                    return;
+                }
+
+                const elapsed = (now - phaseStartTime) / 1000;
+
+                if (phase === 'CONVERGE') {
+                    const duration = 1.75;
+                    const rotAngle = elapsed * 2.4;
+                    const cosR = Math.cos(rotAngle);
+                    const sinR = Math.sin(rotAngle);
+
+                    ctx.save();
+                    for (let i = 0; i < introParticles.length; i++) {
+                        const p = introParticles[i];
+                        const localT = Math.max(0, Math.min(1, (elapsed - p.delay) / (duration - 0.25)));
+                        const ease = easeOutCubic(localT);
+
+                        const rx = p.sx * cosR - p.sz * sinR;
+                        const rz = p.sx * sinR + p.sz * cosR;
+                        const ry = p.sy * Math.cos(0.35) - rz * Math.sin(0.35);
+                        const finalZ = p.sy * Math.sin(0.35) + rz * Math.cos(0.35);
+
+                        const perspective = 1 + finalZ * 0.28;
+                        const targetX = p.centerX + rx * p.sphereRadius * perspective;
+                        const targetY = p.centerY + ry * p.sphereRadius * perspective;
+
+                        p.x = p.startX + (targetX - p.startX) * ease;
+                        p.y = p.startY + (targetY - p.startY) * ease;
+
+                        const depthAlpha = 0.5 + (finalZ + 1) * 0.25;
+                        const dotSize = p.size * (0.85 + (finalZ + 1) * 0.22);
+
+                        ctx.fillStyle = `rgba(${p.rgb}, ${depthAlpha * 0.28})`;
+                        ctx.beginPath();
+                        ctx.arc(p.x, p.y, dotSize * 2.3, 0, Math.PI * 2);
+                        ctx.fill();
+
+                        ctx.fillStyle = `rgba(${p.rgb}, ${depthAlpha})`;
+                        ctx.beginPath();
+                        ctx.arc(p.x, p.y, dotSize, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                    ctx.restore();
+
+                    if (elapsed >= duration) {
+                        phase = 'SPHERE_CHARGE';
+                        phaseStartTime = now;
+                    }
+                } else if (phase === 'SPHERE_CHARGE') {
+                    const duration = 0.65;
+                    const progress = Math.min(1, elapsed / duration);
+                    const pulseScale = 1 + Math.sin(progress * Math.PI) * 0.14;
+                    const rotAngle = (1.75 + elapsed) * 3.6;
+                    const cosR = Math.cos(rotAngle);
+                    const sinR = Math.sin(rotAngle);
+
+                    const cx = width * 0.5;
+                    const cy = height * 0.5;
+                    const sRad = Math.min(width, height) * 0.21 * pulseScale;
+
+                    const coreGrad = ctx.createRadialGradient(cx, cy, 4, cx, cy, sRad * 1.35);
+                    coreGrad.addColorStop(0, `rgba(255, 255, 255, ${0.48 * progress})`);
+                    coreGrad.addColorStop(0.5, `rgba(255, 30, 66, ${0.32 * progress})`);
+                    coreGrad.addColorStop(1, 'rgba(5, 5, 8, 0)');
+                    ctx.fillStyle = coreGrad;
+                    ctx.beginPath();
+                    ctx.arc(cx, cy, sRad * 1.35, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    ctx.save();
+                    for (let i = 0; i < introParticles.length; i++) {
+                        const p = introParticles[i];
+                        const rx = p.sx * cosR - p.sz * sinR;
+                        const rz = p.sx * sinR + p.sz * cosR;
+                        const ry = p.sy * Math.cos(0.35) - rz * Math.sin(0.35);
+                        const finalZ = p.sy * Math.sin(0.35) + rz * Math.cos(0.35);
+
+                        const perspective = 1 + finalZ * 0.28;
+                        p.x = cx + rx * sRad * perspective;
+                        p.y = cy + ry * sRad * perspective;
+
+                        const depthAlpha = 0.58 + (finalZ + 1) * 0.24;
+                        const dotSize = p.size * (0.9 + (finalZ + 1) * 0.25) * (1 + progress * 0.25);
+
+                        ctx.fillStyle = `rgba(${p.rgb}, ${depthAlpha * 0.32})`;
+                        ctx.beginPath();
+                        ctx.arc(p.x, p.y, dotSize * 2.5, 0, Math.PI * 2);
+                        ctx.fill();
+
+                        ctx.fillStyle = `rgba(${p.rgb}, ${depthAlpha})`;
+                        ctx.beginPath();
+                        ctx.arc(p.x, p.y, dotSize, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                    ctx.restore();
+
+                    if (elapsed >= duration) {
+                        triggerSphereExplosion();
+                    }
+                } else if (phase === 'EXPLODE') {
+                    portraitRevealAlpha = Math.min(1, elapsed / 0.75);
+                    updateAndRenderAscii(portraitRevealAlpha);
+
+                    if (elapsed < 0.55) {
+                        const ringProgress = elapsed / 0.55;
+                        const ringRadius = ringProgress * Math.max(width, height) * 0.55;
+                        ctx.save();
+                        ctx.beginPath();
+                        ctx.strokeStyle = `rgba(255, 255, 255, ${(1 - ringProgress) * 0.6})`;
+                        ctx.lineWidth = 3 * (1 - ringProgress);
+                        ctx.arc(width * 0.5, height * 0.5, ringRadius, 0, Math.PI * 2);
+                        ctx.stroke();
+                        ctx.restore();
+                    }
+
+                    ctx.save();
+                    let aliveCount = 0;
+                    for (let i = 0; i < explosionParticles.length; i++) {
+                        const ep = explosionParticles[i];
+                        if (ep.alpha <= 0.01) continue;
+                        aliveCount++;
+
+                        ep.x += ep.vx;
+                        ep.y += ep.vy;
+                        ep.vx *= 0.96;
+                        ep.vy *= 0.96;
+                        ep.alpha -= ep.decay;
+
+                        const a = Math.max(0, ep.alpha);
+                        ctx.fillStyle = `rgba(${ep.rgb}, ${a * 0.3})`;
+                        ctx.beginPath();
+                        ctx.arc(ep.x, ep.y, ep.size * 2.2, 0, Math.PI * 2);
+                        ctx.fill();
+
+                        ctx.fillStyle = `rgba(${ep.rgb}, ${a})`;
+                        ctx.beginPath();
+                        ctx.arc(ep.x, ep.y, ep.size, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                    ctx.restore();
+
+                    if (aliveCount === 0 && portraitRevealAlpha >= 1) {
+                        phase = 'INTERACTIVE';
+                        hintText.style.opacity = '1';
+                    }
+                } else {
+                    updateAndRenderAscii(1);
+                }
+
+                if (isRecordingIntro) {
+                    recCtx.drawImage(canvas, 0, 0, recCanvas.width, recCanvas.height);
+                    if (activeRecTrack && typeof activeRecTrack.requestFrame === 'function') {
+                        activeRecTrack.requestFrame();
+                    }
+                }
+                if (isCapturingGif && now - lastGifCaptureTime >= 80) {
+                    lastGifCaptureTime = now;
+                    recCtx.drawImage(canvas, 0, 0, recCanvas.width, recCanvas.height);
+                    gifFrames.push(recCtx.getImageData(0, 0, recCanvas.width, recCanvas.height).data);
+                }
+            }
+
+            resizeCanvas();
+            requestAnimationFrame(animate);
+            window.addEventListener('resize', resizeCanvas);
+
+            // Auto-load from URL hash (#p=...) or embedded photo payload
+            try {
+                if (location.hash && location.hash.startsWith('#p=')) {
+                    const b64 = decodeURIComponent(location.hash.slice(3));
+                    if (b64) {
+                        const img = new Image();
+                        img.onload = () => activateImage(img);
+                        img.src = 'data:image/jpeg;base64,' + b64;
+                        return;
+                    }
+                }
+                const embeddedEl = document.getElementById('embedded-photo-data');
+                const embeddedData = embeddedEl ? JSON.parse(embeddedEl.textContent) : null;
+                if (typeof embeddedData === 'string' && embeddedData.startsWith('data:image/')) {
+                    const img = new Image();
+                    img.onload = () => activateImage(img);
+                    img.src = embeddedData;
+                }
+            } catch (_) {
+                // Stay on Select Photo screen
+            }
+        }
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', initApp);
+        } else {
+            initApp();
+        }
+    </script>
+</body>
+</html>
